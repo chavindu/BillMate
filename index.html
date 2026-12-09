@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>BillMate — Water Board Bill Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <h1>BillMate</h1>
+        <p class="subtitle">Daily Utility Bill Tracker (Water Board &amp; LECO)</p>
+      </div>
+    </header>
+
+    <main class="container">
+      <section aria-labelledby="latest-heading" class="summary-section">
+        <div class="section-header">
+          <h2 id="latest-heading">Latest Bill Status</h2>
+          <span id="last-updated" class="muted"></span>
+        </div>
+        <div id="latest-cards" class="cards-grid">
+          <p class="muted">Loading bill data…</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="history-heading" class="history-section">
+        <h2 id="history-heading">Daily Check Log</h2>
+        <div
+          tabindex="0"
+          role="region"
+          aria-labelledby="bill-table-caption"
+          class="table-wrapper"
+        >
+          <table id="bill-table">
+            <caption id="bill-table-caption">
+              Recorded daily water bill checks
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Checked At</th>
+                <th scope="col">Biller</th>
+                <th scope="col">Account No</th>
+                <th scope="col">Customer Name</th>
+                <th scope="col">Address</th>
+                <th scope="col">Outstanding (Rs.)</th>
+              </tr>
+            </thead>
+            <tbody id="bill-history-body">
+              <tr>
+                <td colspan="6" class="muted">Loading history…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

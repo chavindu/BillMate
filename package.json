@@ -1,0 +1,12 @@
+{
+  "name": "billmate",
+  "version": "1.0.0",
+  "description": "Daily Sri Lanka Water Board bill checker, logger, static web dashboard, and GOWA WhatsApp notifier",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-bill.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

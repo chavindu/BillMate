@@ -1,0 +1,50 @@
+name: Daily Water Bill Check
+
+on:
+  schedule:
+    # Runs daily at 08:00 AM Asia/Colombo (02:30 UTC)
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-bill:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Check bill and send WhatsApp notification
+        env:
+          WATERBOARD_ACCOUNT_NO: ${{ secrets.WATERBOARD_ACCOUNT_NO }}
+          LECO_ACCOUNT_NO: ${{ secrets.LECO_ACCOUNT_NO }}
+          GOWA_URL: ${{ secrets.GOWA_URL }}
+          GOWA_USERNAME: ${{ secrets.GOWA_USERNAME }}
+          GOWA_PASSWORD: ${{ secrets.GOWA_PASSWORD }}
+          GOWA_API_KEY: ${{ secrets.GOWA_API_KEY }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          NOTIFY_ONLY_IF_DUE: ${{ vars.NOTIFY_ONLY_IF_DUE || 'false' }}
+        run: npm run check
+
+      - name: Commit updated bill logs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/bills.json logs/bills.log
+          git diff --staged --quiet || git commit -m "chore: update daily water bill log"
+          git push
