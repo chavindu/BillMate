@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>BillMate — Water Board Payment</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <h1>BillMate</h1>
+        <p class="subtitle">Redirecting to Water Board Checkout</p>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="summary-section">
+        <article class="bill-card" id="payment-card">
+          <div class="bill-card-header">
+            <div>
+              <div class="muted">Water Board</div>
+              <span class="account-badge" id="display-account">—</span>
+            </div>
+            <span class="amount is-due" id="display-amount">—</span>
+          </div>
+          <dl class="bill-meta">
+            <div><dt>Mobile No</dt><dd>0705105177</dd></div>
+            <div><dt>Receipt Email</dt><dd>chavindun@gmail.com</dd></div>
+            <div><dt>Status</dt><dd id="status-text">Preparing checkout…</dd></div>
+          </dl>
+
+          <form
+            id="checkout-form"
+            method="POST"
+            action="https://ebis.waterboard.lk/Payment/Checkout.php"
+            style="margin-top: 1rem; display: none"
+          >
+            <input type="hidden" name="order_amount" id="field-order-amount" />
+            <input type="hidden" name="order_currency" value="LKR" />
+            <input type="hidden" name="account_no" id="field-account-no" />
+            <input type="hidden" name="payment_source" value="Web" />
+            <input type="hidden" name="mobile_no" value="0705105177" />
+            <input type="hidden" name="payment_type" value="1" />
+            <input type="hidden" name="customer_receipt_email" value="chavindun@gmail.com" />
+            <button type="submit" class="account-badge" style="cursor: pointer; border: 0">
+              Continue to Payment
+            </button>
+          </form>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const params = new URLSearchParams(window.location.search);
+        const accountNo = (params.get("account_no") || "").trim();
+        const rawAmount = (params.get("order_amount") || "").replace(/,/g, "").trim();
+        const numericAmount = Number.parseFloat(rawAmount);
+
+        const accountEl = document.getElementById("display-account");
+        const amountEl = document.getElementById("display-amount");
+        const statusEl = document.getElementById("status-text");
+        const form = document.getElementById("checkout-form");
+
+        if (!accountNo || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+          statusEl.textContent = "Invalid or missing account_no / order_amount.";
+          return;
+        }
+
+        const formattedAmount = numericAmount.toFixed(2);
+        accountEl.textContent = accountNo;
+        amountEl.textContent = `Rs. ${formattedAmount}`;
+        statusEl.textContent = "Redirecting to Water Board payment gateway…";
+
+        document.getElementById("field-account-no").value = accountNo;
+        document.getElementById("field-order-amount").value = formattedAmount;
+        form.style.display = "block";
+        form.submit();
+      })();
+    </script>
+  </body>
+</html>

@@ -147,8 +147,55 @@ function formatRecipient(recipient) {
   return `${trimmed.replace(/[^\d]/g, "")}@s.whatsapp.net`;
 }
 
+const BILLMATE_URL = (process.env.BILLMATE_URL || "https://billmate.bitlab.lk").replace(
+  /\/+$/,
+  ""
+);
+
 /**
- * Send a WhatsApp notification via a self-hosted GOWA instance.
+ * Parse a formatted currency string (e.g. "1,234.50") into a number.
+ * @param {string|number} rawAmount
+ */
+function parseAmount(rawAmount) {
+  const num = parseFloat(String(rawAmount ?? "").replace(/,/g, ""));
+  return Number.isFinite(num) ? num : 0;
+}
+
+/**
+ * Build the payment page URL for a bill record.
+ * @param {object} record
+ */
+function buildPaymentUrl(record) {
+  if (record.biller === "LECO") {
+    return `https://ipg.leco.lk/arn/${encodeURIComponent(record.accountNo)}`;
+  }
+
+  const amount = parseAmount(record.outstandingAmount).toFixed(2);
+  const params = new URLSearchParams({
+    account_no: record.accountNo,
+    order_amount: amount,
+  });
+  return `${BILLMATE_URL}/pay.html?${params.toString()}`;
+}
+
+/**
+ * Format the interactive card body text for a single bill record.
+ * @param {object} r
+ */
+function formatBillCardBody(r) {
+  const icon = r.biller === "LECO" ? "⚡" : "💧";
+  return (
+    `${icon} *${r.biller} Bill Update*\n` +
+    `• *Account:* ${r.accountNo}\n` +
+    `• *Customer:* ${r.customerName}\n` +
+    `• *Address:* ${r.address}\n` +
+    `• *Outstanding:* Rs. ${r.outstandingAmount}\n` +
+    `• *Checked:* ${r.checkedAt}`
+  );
+}
+
+/**
+ * Send a WhatsApp interactive card notification via a self-hosted GOWA instance.
  * @param {Array<object>} records
  */
 async function sendGowaNotification(records) {
@@ -160,28 +207,12 @@ async function sendGowaNotification(records) {
     return;
   }
 
-  const toNotify = records.filter(
-    (r) => parseFloat(String(r.outstandingAmount ?? "").replace(/,/g, "")) > 0
-  );
+  const toNotify = records.filter((r) => parseAmount(r.outstandingAmount) > 0);
 
   if (toNotify.length === 0) {
     console.log("No outstanding balance (all amounts <= 0); skipping WhatsApp notification.");
     return;
   }
-
-  const message = toNotify
-    .map((r) => {
-      const icon = r.biller === "LECO" ? "⚡" : "💧";
-      return (
-        `${icon} *${r.biller} Bill Update*\n` +
-        `• *Account:* ${r.accountNo}\n` +
-        `• *Customer:* ${r.customerName}\n` +
-        `• *Address:* ${r.address}\n` +
-        `• *Outstanding:* Rs. ${r.outstandingAmount}\n` +
-        `• *Checked:* ${r.checkedAt}`
-      );
-    })
-    .join("\n\n");
 
   const headers = { "Content-Type": "application/json" };
   const user = process.env.GOWA_USERNAME;
@@ -193,6 +224,9 @@ async function sendGowaNotification(records) {
   if (process.env.GOWA_API_KEY) {
     headers["X-Api-Key"] = process.env.GOWA_API_KEY;
   }
+  if (process.env.GOWA_DEVICE_ID) {
+    headers["X-Device-Id"] = process.env.GOWA_DEVICE_ID;
+  }
 
   const recipients = recipientsRaw
     .split(",")
@@ -200,20 +234,34 @@ async function sendGowaNotification(records) {
     .filter(Boolean);
 
   for (const recipient of recipients) {
-    const res = await fetch(`${baseUrl}/send/message`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        phone: formatRecipient(recipient),
-        message,
-      }),
-    });
+    const phone = formatRecipient(recipient);
+    for (const record of toNotify) {
+      const paymentUrl = buildPaymentUrl(record);
+      const res = await fetch(`${baseUrl}/send/interactive`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          phone,
+          body: formatBillCardBody(record),
+          footer: "BillMate",
+          buttons: [
+            {
+              name: "cta_url",
+              params: {
+                display_text: `Pay Rs. ${record.outstandingAmount}`,
+                url: paymentUrl,
+              },
+            },
+          ],
+        }),
+      });
 
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`GOWA request failed (${res.status}): ${body}`);
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`GOWA interactive request failed (${res.status}): ${body}`);
+      }
+      console.log(`WhatsApp interactive card sent to ${recipient} for ${record.biller} (${record.accountNo})`);
     }
-    console.log(`WhatsApp notification sent to ${recipient}`);
   }
 }
 
