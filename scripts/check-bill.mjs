@@ -160,13 +160,12 @@ async function sendGowaNotification(records) {
     return;
   }
 
-  const notifyOnlyIfDue = process.env.NOTIFY_ONLY_IF_DUE === "true";
-  const toNotify = notifyOnlyIfDue
-    ? records.filter((r) => parseFloat(r.outstandingAmount.replace(/,/g, "")) > 0)
-    : records;
+  const toNotify = records.filter(
+    (r) => parseFloat(String(r.outstandingAmount ?? "").replace(/,/g, "")) > 0
+  );
 
   if (toNotify.length === 0) {
-    console.log("Outstanding amount is 0.00 and NOTIFY_ONLY_IF_DUE=true; skipping notification.");
+    console.log("No outstanding balance (all amounts <= 0); skipping WhatsApp notification.");
     return;
   }
 

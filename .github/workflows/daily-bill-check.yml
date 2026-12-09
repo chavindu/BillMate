@@ -38,7 +38,6 @@ jobs:
           GOWA_PASSWORD: ${{ secrets.GOWA_PASSWORD }}
           GOWA_API_KEY: ${{ secrets.GOWA_API_KEY }}
           WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
-          NOTIFY_ONLY_IF_DUE: ${{ vars.NOTIFY_ONLY_IF_DUE || 'false' }}
         run: npm run check
 
       - name: Commit updated bill logs
