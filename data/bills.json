@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-11T10:31:04.031Z",
+  "lastUpdated": "2026-12-11T18:39:41.792Z",
   "entries": [
     {
       "accountNo": "10/21/843/321/16",
@@ -71,6 +71,22 @@
       "address": "KUMBUKGAHAPOKUNA RD*21/8 UDAHAMULLA NUGEGODA *",
       "outstandingAmount": "526.15",
       "checkedAt": "2026-12-11T10:31:04.029Z"
+    },
+    {
+      "biller": "Water Board",
+      "accountNo": "10/21/843/321/16",
+      "customerName": "Mr N P PERERA",
+      "address": "21/8, KUMBUKGAHAPOKUNA RD, UDAHAMULLA, NUGEGODA.",
+      "outstandingAmount": "0.00",
+      "checkedAt": "2026-12-11T18:39:36.390Z"
+    },
+    {
+      "biller": "LECO",
+      "accountNo": "0705763509",
+      "customerName": "PERERA N P*",
+      "address": "KUMBUKGAHAPOKUNA RD*21/8 UDAHAMULLA NUGEGODA *",
+      "outstandingAmount": "526.15",
+      "checkedAt": "2026-12-11T18:39:41.790Z"
     }
   ]
 }
