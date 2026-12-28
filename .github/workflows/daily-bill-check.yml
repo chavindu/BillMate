@@ -1,9 +1,6 @@
 name: Daily Water Bill Check
 
 on:
-  schedule:
-    # Runs daily at 08:07 AM Asia/Colombo (02:37 UTC, off-peak minute)
-    - cron: "37 2 * * *"
   workflow_dispatch:
 
 permissions:
