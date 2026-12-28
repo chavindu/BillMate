@@ -69,39 +69,63 @@ async function fetchBillDetails(browser, accountNo) {
 }
 
 /**
- * Fetch bill details for a single LECO account number via the Token/GetDetails endpoint.
+ * Fetch bill details for a single LECO account number using Playwright.
+ * @param {import("playwright").Browser} browser
  * @param {string} accountNo
  */
-async function fetchLecoDetails(accountNo) {
-  const res = await fetch(LECO_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json; charset=UTF-8",
-      "X-Requested-With": "XMLHttpRequest",
-      Accept: "application/json, text/javascript, */*; q=0.01",
-      Referer: `https://ipg.leco.lk/arn/${encodeURIComponent(accountNo)}`,
-    },
-    body: JSON.stringify({ type: "ARN", payno: accountNo }),
+async function fetchLecoDetails(browser, accountNo) {
+  const context = await browser.newContext({
+    userAgent:
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   });
+  const page = await context.newPage();
 
-  if (!res.ok) {
-    throw new Error(`LECO API error (${res.status}) for account ${accountNo}`);
+  try {
+    const refererUrl = `https://ipg.leco.lk/arn/${encodeURIComponent(accountNo)}`;
+    await page.goto(refererUrl, { waitUntil: "domcontentloaded", timeout: 45_000 });
+
+    const result = await page.evaluate(
+      async ({ endpoint, accNo }) => {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json; charset=UTF-8",
+            "X-Requested-With": "XMLHttpRequest",
+            Accept: "application/json, text/javascript, */*; q=0.01",
+          },
+          body: JSON.stringify({ type: "ARN", payno: accNo }),
+        });
+
+        if (!res.ok) {
+          return { ok: false, status: res.status };
+        }
+
+        return { ok: true, json: await res.json() };
+      },
+      { endpoint: LECO_ENDPOINT, accNo: accountNo }
+    );
+
+    if (!result.ok) {
+      throw new Error(`LECO API error (${result.status}) for account ${accountNo}`);
+    }
+
+    const json = result.json;
+    const desc = json?.data?.responseStatusDesc;
+    if (json?.data?.responseStatus !== "1" || !desc) {
+      throw new Error(`Unexpected LECO response for account ${accountNo}: ${JSON.stringify(json)}`);
+    }
+
+    return {
+      biller: "LECO",
+      accountNo: (desc.ACCOUNT_NO || accountNo).trim(),
+      customerName: (desc.NAME || "").trim(),
+      address: (desc.ADDRESS || "").trim(),
+      outstandingAmount: (desc.ACC_BALANCE ?? "0.00").toString().trim(),
+      checkedAt: new Date().toISOString(),
+    };
+  } finally {
+    await context.close();
   }
-
-  const json = await res.json();
-  const desc = json?.data?.responseStatusDesc;
-  if (json?.data?.responseStatus !== "1" || !desc) {
-    throw new Error(`Unexpected LECO response for account ${accountNo}: ${JSON.stringify(json)}`);
-  }
-
-  return {
-    biller: "LECO",
-    accountNo: (desc.ACCOUNT_NO || accountNo).trim(),
-    customerName: (desc.NAME || "").trim(),
-    address: (desc.ADDRESS || "").trim(),
-    outstandingAmount: (desc.ACC_BALANCE ?? "0.00").toString().trim(),
-    checkedAt: new Date().toISOString(),
-  };
 }
 
 /**
@@ -284,7 +308,7 @@ async function main() {
 
   const records = [];
 
-  if (waterboardAccounts.length > 0) {
+  if (waterboardAccounts.length > 0 || lecoAccounts.length > 0) {
     const browser = await chromium.launch({ headless: true });
     try {
       for (const accountNo of waterboardAccounts) {
@@ -295,18 +319,18 @@ async function main() {
         );
         records.push(record);
       }
+
+      for (const accountNo of lecoAccounts) {
+        console.log(`Checking LECO account ${accountNo}...`);
+        const record = await fetchLecoDetails(browser, accountNo);
+        console.log(
+          `Fetched LECO: ${record.customerName} | ${record.address} | Rs. ${record.outstandingAmount}`
+        );
+        records.push(record);
+      }
     } finally {
       await browser.close();
     }
-  }
-
-  for (const accountNo of lecoAccounts) {
-    console.log(`Checking LECO account ${accountNo}...`);
-    const record = await fetchLecoDetails(accountNo);
-    console.log(
-      `Fetched LECO: ${record.customerName} | ${record.address} | Rs. ${record.outstandingAmount}`
-    );
-    records.push(record);
   }
 
   await persistRecords(records);
