@@ -82,7 +82,7 @@ async function fetchLecoDetails(browser, accountNo) {
 
   try {
     const refererUrl = `https://ipg.leco.lk/arn/${encodeURIComponent(accountNo)}`;
-    await page.goto(refererUrl, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    await page.goto(refererUrl, { waitUntil: "networkidle", timeout: 45_000 });
 
     const result = await page.evaluate(
       async ({ endpoint, accNo }) => {
