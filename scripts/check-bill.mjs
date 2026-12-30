@@ -322,11 +322,15 @@ async function main() {
 
       for (const accountNo of lecoAccounts) {
         console.log(`Checking LECO account ${accountNo}...`);
-        const record = await fetchLecoDetails(browser, accountNo);
-        console.log(
-          `Fetched LECO: ${record.customerName} | ${record.address} | Rs. ${record.outstandingAmount}`
-        );
-        records.push(record);
+        try {
+          const record = await fetchLecoDetails(browser, accountNo);
+          console.log(
+            `Fetched LECO: ${record.customerName} | ${record.address} | Rs. ${record.outstandingAmount}`
+          );
+          records.push(record);
+        } catch (err) {
+          console.warn(`Skipping LECO account ${accountNo}: ${err.message}`);
+        }
       }
     } finally {
       await browser.close();
